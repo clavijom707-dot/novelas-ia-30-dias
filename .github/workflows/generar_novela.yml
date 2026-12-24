@@ -1,0 +1,47 @@
+name: Micro Novela HD Automatica 30 Dias
+
+on:
+  schedule:
+    - cron: '15 11 * * *'
+    - cron: '15 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  crear_capitulo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar FFmpeg y fuentes
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar librerias
+        run: pip install openai edge-tts moviepy==1.0.3 requests Pillow numpy
+
+      - name: Generar Capitulo HD de Novela
+        env:
+          DEEPSEEK_TOKEN: ${{ secrets.DEEPSEEK_TOKEN }}
+        run: python robot_novela_30_dias.py
+
+      - name: Guardar memoria de la novela
+        run: |
+          git config user.name "NovelaBot"
+          git config user.email "bot@github.com"
+          git add progreso_novela.json
+          git commit -m "Avance automatico de capitulo HD" || exit 0
+          git push
+
+      - name: Subir Capitulo HD Listo
+        uses: actions/upload-artifact@v4
+        with:
+          name: Capitulo-Novela-HD-Listo
+          path: salida_novela/*
