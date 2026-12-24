@@ -28,7 +28,7 @@ VOCES_NOVELA = {
 
 estado = {
     "capitulo": 1,
-    "resumen_anterior": "Inicio de la historia: Mateo, un joven ingeniero humilde, es humillado publicamente el dia de su boda por Octavio y su hija Valeria, quienes rompen el compromiso creyendolo pobre, sin saber que Mateo es el heredero oculto del conglomerado que sostiene la fortuna de ellos."
+    "resumen_anterior": "Inicio de la historia: Mateo, un joven ingeniero humilde, es humillado publicamente el dia de su boda por Octavio y su hija Valeria, quienes rompen el compromiso creyendolo pobre, sin saber que Mateo es el verdadero heredero oculto del conglomerado que sostiene la fortuna de ellos."
 }
 if os.path.exists(estado_file):
     with open(estado_file, "r", encoding="utf-8") as f:
@@ -68,29 +68,28 @@ async def crear_voz_personaje(txt, hablante, path):
 
 def crear_imagen_hd_realista(prompt_vis, pb_query, path, seed):
     poll_host = "image.polli" + "nations.ai"
-    estilo_cine = ", vertical 9:16, shot on ARRI Alexa 35mm lens, hyperrealistic photography, dramatic movie lighting, real human skin texture, 8k uhd, no text, no watermark"
+    estilo_cine = ", vertical 9:16, cinematic telenovela drama movie still, dramatic lighting, photorealistic, no text"
     p_cod = urllib.parse.quote(prompt_vis + estilo_cine)
-    for modelo in ["flux-realism", "flux", "turbo"]:
-        try:
-            url = f"https://{poll_host}/prompt/{p_cod}?width=1080&height=1920&seed={seed}&nologo=true&model={modelo}"
-            r = requests.get(url, timeout=55, headers={"User-Agent": "Mozilla/5.0"})
-            if r.status_code == 200 and len(r.content) > 15000 and "image" in r.headers.get("Content-Type", ""):
-                with open(path, "wb") as f:
-                    f.write(r.content)
-                Image.open(path).verify()
-                return
-        except Exception:
-            pass
+    try:
+        url = f"https://{poll_host}/prompt/{p_cod}?width=720&height=1280&seed={seed}&nologo=true&model=flux"
+        r = requests.get(url, timeout=18, headers={"User-Agent": "Mozilla/5.0"})
+        if r.status_code == 200 and len(r.content) > 10000 and "image" in r.headers.get("Content-Type", ""):
+            with open(path, "wb") as f:
+                f.write(r.content)
+            Image.open(path).verify()
+            return
+    except Exception:
+        pass
 
     pb_host = "pixa" + "bay.com"
     pb_key = "59366283-b8c5d309ccd65651368eb5db9"
-    for q_try in [pb_query, "man suit portrait dramatic", "woman portrait emotional dark", "luxury car night city"]:
+    for q_try in [pb_query, "man suit portrait dramatic", "woman portrait emotional", "luxury mansion night"]:
         try:
-            res = requests.get(f"https://{pb_host}/api/?key={pb_key}&q={urllib.parse.quote(q_try)}&image_type=photo&orientation=vertical&per_page=15", timeout=15).json()
+            res = requests.get(f"https://{pb_host}/api/?key={pb_key}&q={urllib.parse.quote(q_try)}&image_type=photo&orientation=vertical&per_page=15", timeout=10).json()
             hits = res.get("hits", [])
             if hits:
                 img_url = hits[seed % len(hits)]["largeImageURL"]
-                img_data = requests.get(img_url, timeout=20).content
+                img_data = requests.get(img_url, timeout=15).content
                 with open(path, "wb") as f:
                     f.write(img_data)
                 Image.open(path).verify()
@@ -107,7 +106,6 @@ def crear_capa_grafica_hd(txt, hablante, num_cap, ancho=1080, alto=1920):
     font_sub = ImageFont.truetype(fp, 56) if os.path.exists(fp) else ImageFont.load_default()
     font_tag = ImageFont.truetype(fp, 34) if os.path.exists(fp) else ImageFont.load_default()
 
-    # Etiqueta superior fija de serie y capítulo
     tag_txt = f"EL HEREDERO SILENCIOSO  •  CAPÍTULO {num_cap:02d}"
     bb_t = draw.textbbox((0, 0), tag_txt, font=font_tag)
     wt = bb_t[2] - bb_t[0]
@@ -115,7 +113,6 @@ def crear_capa_grafica_hd(txt, hablante, num_cap, ancho=1080, alto=1920):
     draw.rounded_rectangle([(xt - 28, 95), (xt + wt + 28, 155)], radius=16, fill=(15, 15, 20, 190), outline=(245, 180, 40, 255), width=3)
     draw.text((xt, 108), tag_txt, font=font_tag, fill=(245, 195, 65, 255))
 
-    # Subtítulo inferior cinematográfico con color según hablante
     color_texto = (255, 255, 255, 255) if hablante.upper() == "NARRADOR" else (255, 222, 89, 255)
     prefijo = "" if hablante.upper() == "NARRADOR" else f"{hablante.upper()}: "
     lineas = textwrap.wrap(prefijo + txt, width=26)
@@ -169,7 +166,6 @@ for i, esc in enumerate(data["escenas"]):
 video_unido = concatenate_videoclips(clips, method="compose")
 dur_tot = video_unido.duration
 
-# Barra de progreso dorada superior para retención visual
 barra_img = np.zeros((12, ANCHO_HD, 3), dtype=np.uint8)
 barra_img[:, :] = [245, 195, 65]
 barra_clip = ImageClip(barra_img).set_position(lambda t, d=dur_tot: (-int(ANCHO_HD * (1.0 - t / max(d, 0.1))), 0)).set_duration(dur_tot)
